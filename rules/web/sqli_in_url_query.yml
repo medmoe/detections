@@ -1,0 +1,31 @@
+title: SQL Injection Attempt in URL Query String
+id: df114009-b2cc-4a1b-96cd-260d8693c2e9
+status: experimental
+description: Detects SQL injection syntax (a condition after a quote, UNION SELECT, a time delay or a comment after a quote) in the query string of a web request.
+references:
+    - https://owasp.org/www-community/attacks/SQL_Injection
+    - https://attack.mitre.org/techniques/T1190/
+date: 2026-12-27
+tags:
+    - attack.initial-access
+    - attack.t1190
+logsource:
+    category: webserver
+detection:
+    # The query string is matched as logged, still URL-encoded: %27 is ' and a space is + or %20.
+    selection_numeric:
+        cs-uri-query|re|i: '(\+|%20| )(or|and)(\+|%20| )+[0-9]+(\+|%20| )*(=|%3D)(\+|%20| )*[0-9]+'
+    selection_condition:
+        cs-uri-query|re|i: "(%27|')(\\+|%20| )*(or|and)(\\+|%20| ).*(=|%3D|<|%3C|>|%3E)"
+    selection_union:
+        cs-uri-query|re|i: 'union(\+|%20| )+(all(\+|%20| )+)?select(\+|%20| )'
+    selection_delay:
+        cs-uri-query|re|i: '(pg_sleep|sleep|benchmark)(\+|%20| )*(\(|%28)'
+    selection_comment:
+        cs-uri-query|re|i: "(%27|').*--"
+    condition: 1 of selection_*
+falsepositives:
+    - Search terms that contain a quote followed by a double hyphen
+    - Sites where users search for SQL code, such as documentation or forums
+    - Authorised security scans
+level: medium
